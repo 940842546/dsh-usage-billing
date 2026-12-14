@@ -146,7 +146,7 @@ Built-in third-party prices (CNY or USD per 1M tokens, read from each vendor's r
 - **Panel not showing**: the client bundle is discovered by the deployment's `clientModules` service; restart the app and refresh the page after first install.
 - **Two instances at once**: the stats file is a shared resource and concurrent writes overwrite each other — keep a single instance.
 - **Overwritten by upgrades**: redeploying the app directory overwrites built-in patch lines and package files; re-run the install step.
-- **dsh version compatibility**: verified against 0.1.2-alpha.1 through **0.2.2-rc.1** (since 0.1.6 `sessions.open` is gone; session navigation automatically uses `uiWorkspace.openSession` with a fallback for older runtimes; since 0.2.0 the runtime enforces peerDependencies, and this plugin declares a compatible range). Per-version findings and a reproducible checklist live in [`COMPAT.md`](COMPAT.md); the roadmap is in [`BACKLOG.md`](BACKLOG.md).
+- **dsh version compatibility**: verified against 0.1.2-alpha.1 through **0.3.0-rc.1**. Since 0.21.0 the manifest uses `engines.dsh: ">=0.1.0-rc.6"` with **no upper bound** — an own `engines.dsh` range decides alone, so a hard-coded ceiling can no longer disable the whole plugin; and because `webServer` routes require authentication by default from 0.3.0, this plugin's route declares `auth: 'anonymous'` explicitly. Per-version findings and a reproducible checklist live in [`COMPAT.md`](COMPAT.md); the roadmap is in [`BACKLOG.md`](BACKLOG.md).
 
 ## License
 

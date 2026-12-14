@@ -97,6 +97,8 @@ const ctx = {
 await plugin.apply(ctx);
 
 check('插件已注册 /usage-billing 路由', route !== null && route.path === '/usage-billing');
+// dsh 0.3.0 起路由默认 auth:'required'；本路由必须显式匿名，否则旧宿主无认证提供方时会 503
+check('路由显式声明 auth:anonymous', route !== null && route.auth === 'anonymous', route && JSON.stringify(route.auth));
 check('usage_billing 工具已注册', toolDef !== null && toolDef.name === 'usage_billing');
 check('llm/stream 监听已挂载', typeof streamHook === 'function');
 

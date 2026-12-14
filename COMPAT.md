@@ -3,8 +3,8 @@
 本文件记录 `dsh-usage-billing` 对 DeepSeek Harness（dsh）各版本的兼容性核查结论，
 以及可复现的核查方法。每次 dsh 升级后按「核查清单」跑一遍即可。
 
-> 结论先行：从 `0.1.2-alpha.1` 到 `0.2.2-rc.1` 均兼容；其中 3 次升级需要插件侧修复，
-> 已分别发布在 0.8.1 / 0.9.4 / 0.9.5 / 0.9.6。
+> 结论先行：从 `0.1.2-alpha.1` 到 `0.3.0-rc.1` 均兼容；其中 5 次升级需要插件侧修复，
+> 已分别发布在 0.8.1 / 0.9.4 / 0.9.5 / 0.9.6 / 0.21.0。
 
 ## 核查方法（可复现）
 
@@ -47,6 +47,43 @@ node test\dock-render.mjs    # 渲染冒烟
 | 0.2.1-alpha.1 | 兼容 | 无需改动 |
 | 0.2.2-alpha.3 | 兼容 | `container-type` 与 portal 契约已存在（非新增） |
 | **0.2.2-rc.1** | 兼容（API 层），**面板定位需修复** | 见下节；补 portal → **0.9.6** |
+| 0.2.2-rc.2 ~ 0.2.2-rc.5 / 0.2.3-alpha.* | 兼容 | 逐段核对升级指南，本插件使用的面均未变更 |
+| **0.3.0-rc.1** | **需修复（版本门禁）** | 见「0.3.0-rc.1 详细核对」→ **0.21.0** |
+
+## 0.3.0-rc.1 详细核对
+
+上一版声明 `peerDependencies: { "@deepseek-ai/dsh-tools": ">=0.1.0-rc.6 <0.3.0-0" }`，
+上界 `<0.3.0-0` 把 0.3.x 全部拦下，宿主报
+`incompatible-version` 并跳过 bundle / 禁用 `usage-billing` 行。
+
+### 版本门禁（0.21.0 修复）
+
+改为 `engines.dsh: ">=0.1.0-rc.6"`（**无上界**），并把同名 peer 范围对齐。
+依据 `dsh-app-boot` 的 `unmetRequirements`：`engines.dsh` 存在时**单独决定**，
+peerDependencies 被忽略，判定用 `semver.satisfies(v, range, { includePrerelease: true })`。
+
+`test/compat-gate.mjs` 复刻该判定并覆盖 12 个版本：仅 `0.1.0-rc.5`（已知兼容下限之前）被拦，
+`0.1.0-rc.6` / 0.2.x / `0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0` / `0.4.0` / `1.0.0` 全部通过。
+
+> 取舍：无上界意味着未来大版本若破坏 API，插件仍会加载并可能报错。这是刻意的选择
+> ——宁可暴露真实错误，也不要因为一个写死的上界把插件整体禁掉。发现不兼容时再发新版收紧。
+
+### 面核对（逐段读 `docs/upgrade-guide` v0.2.2-rc.2 → v0.3.0-alpha.1）
+
+| 面 | 结论 |
+| --- | --- |
+| `ctx.sessionQuery.listSessions/readSession/readTitle` | 仍在，签名不变 |
+| `ctx.fs.resolve/readText/writeText/listDir/stat` | 不变 |
+| `ctx.sandboxPolicy.workspaceRoot/resolve` | 不变 |
+| `ctx.tools.register(tool)` | 只剩一个参数（旧版第二参数已移除），本插件本就单参调用 |
+| `ctx.credentials.resolve(ref)` / `ctx.timer.*` | 不变 |
+| `llm/stream` waterfall | 仍在（`dsh-llm` 内部 `ctx.waterfall(this,'llm/stream',…)`） |
+| `TokenUsage` | `inputTokens` / `outputTokens` / `cacheReadTokens?` / `cacheWriteTokens?` 不变 |
+| 会话日志事件 | `request/header`（`data.header.config.model`）与 `assistant/message`（`data.usage`）均仍在 `KNOWN_SESSION_EVENT_TYPES` |
+| `SessionLogSnapshot.events` / `SessionRecord.header` | 结构不变 |
+| Client slots | `settings.section`、`conversation.composer.dock`、`sidebar.footer.action`、`shell.overlay` 全部仍在；被删的 `settings.plugins.tab` 本插件未用 |
+| Client 服务 | `slots.inject/register`、`locale.register/bind`、`uiWorkspace.openSession`、`timer` 不变 |
+| **`webServer.register`** | **默认 `auth: 'required'`（0.3.0 变更）**；本插件路由一直是公开的，按指南显式声明 `auth: 'anonymous'`，避免无认证提供方时 503 |
 
 ## 0.2.2-rc.1 详细核对
 
