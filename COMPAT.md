@@ -3,7 +3,7 @@
 本文件记录 `dsh-usage-billing` 对 DeepSeek Harness（dsh）各版本的兼容性核查结论，
 以及可复现的核查方法。每次 dsh 升级后按「核查清单」跑一遍即可。
 
-> 结论先行：从 `0.1.2-alpha.1` 到 `0.3.0-rc.1` 均兼容；其中 5 次升级需要插件侧修复，
+> 结论先行：从 `0.1.2-alpha.1` 到 `0.3.0-rc.2` 均兼容；其中 5 次升级需要插件侧修复，
 > 已分别发布在 0.8.1 / 0.9.4 / 0.9.5 / 0.9.6 / 0.21.0。
 
 ## 核查方法（可复现）
@@ -49,6 +49,16 @@ node test\dock-render.mjs    # 渲染冒烟
 | **0.2.2-rc.1** | 兼容（API 层），**面板定位需修复** | 见下节；补 portal → **0.9.6** |
 | 0.2.2-rc.2 ~ 0.2.2-rc.5 / 0.2.3-alpha.* | 兼容 | 逐段核对升级指南，本插件使用的面均未变更 |
 | **0.3.0-rc.1** | **需修复（版本门禁）** | 见「0.3.0-rc.1 详细核对」→ **0.21.0** |
+| **0.3.0-rc.2** | 兼容 | 无需改动。rc.1→rc.2 唯一升级指南条目是 CUA 移入内置插件配置（本插件未用）；插件仍为 0.21.0，`engines.dsh: >=0.1.0-rc.6` 通过门禁 |
+
+## 0.3.0-rc.2 核对
+
+- 运行时：`dsh 0.3.0-rc.2`（npx 目录 `c8633a242642d858`）
+- 升级指南：`v0.3.0-rc.1` 段仅 `cua-bundle-retired`（CUA 从可选组合包移入内置插件配置）；`v0.3.0-rc.2` 段仅 `cua-native-cleanup`（make clean）——均不涉及本插件
+- 宿主服务签名与 rc.1 一致（`tools.register(tool)` 单参、`webServer.register(route)` 等前后未变）
+- Client 4 个 slot 仍在：`settings.section` / `conversation.composer.dock` / `sidebar.footer.action` / `shell.overlay`
+- 活体：`GET /usage-billing` **200**，schema 13、价目 71、节假日 73；`view=dock|card|alerts` 均 200；`POST action=budget` 200；`usage_billing` 工具已注册
+- 测试：compat-gate 12/12、host-route 48/48、compat 8/8、dock-open 16/16、render 2/2
 
 ## 0.3.0-rc.1 详细核对
 
