@@ -101,6 +101,7 @@ check('插件已注册 /usage-billing 路由', route !== null && route.path === 
 check('路由显式声明 auth:anonymous', route !== null && route.auth === 'anonymous', route && JSON.stringify(route.auth));
 check('usage_billing 工具已注册', toolDef !== null && toolDef.name === 'usage_billing');
 check('llm/stream 监听已挂载', typeof streamHook === 'function');
+check('宿主声明使用 dsh 0.4 的 std:timer 服务', plugin.inject.includes('std:timer') && !plugin.inject.includes('timer'));
 
 function makeReq(url, headers = {}) {
   return { url, method: 'GET', headers, on() {} };
