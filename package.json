@@ -1,6 +1,6 @@
 {
   "name": "dsh-usage-billing",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "DeepSeek Harness 用量与消费统计插件：按 2026-08-17 调价前后峰谷价格计费，含主界面汇总面板、会话级明细与图表",
   "keywords": [
     "deepseek-harness",
@@ -33,9 +33,9 @@
   },
   "license": "MIT",
   "engines": {
-    "dsh": ">=0.1.0-rc.6"
+    "dsh": ">=0.4.0-rc.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": ">=0.1.0-rc.6"
+    "@deepseek-ai/dsh-tools": ">=0.4.0-rc.1"
   }
 }
