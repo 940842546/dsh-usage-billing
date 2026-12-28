@@ -73,8 +73,9 @@ node test\dock-render.mjs    # 渲染冒烟
 依据 `dsh-app-boot` 的 `unmetRequirements`：`engines.dsh` 存在时**单独决定**，
 peerDependencies 被忽略，判定用 `semver.satisfies(v, range, { includePrerelease: true })`。
 
-`test/compat-gate.mjs` 复刻该判定并覆盖 12 个版本：仅 `0.1.0-rc.5`（已知兼容下限之前）被拦，
-`0.1.0-rc.6` / 0.2.x / `0.3.0-alpha.1` / `0.3.0-rc.1` / `0.3.0` / `0.4.0` / `1.0.0` 全部通过。
+0.21.0 时的 `test/compat-gate.mjs` 覆盖 12 个版本：仅 `0.1.0-rc.5` 被拦，其余通过。
+0.22.0 起下限升到 `>=0.4.0-rc.1`（需要 `std:timer`），该测试改为覆盖 7 个版本：
+0.3.0-rc.2 / 0.4.0-alpha.1~3 被拦，0.4.0-rc.1 / 0.4.0 / 1.0.0 通过。
 
 > 取舍：无上界意味着未来大版本若破坏 API，插件仍会加载并可能报错。这是刻意的选择
 > ——宁可暴露真实错误，也不要因为一个写死的上界把插件整体禁掉。发现不兼容时再发新版收紧。
