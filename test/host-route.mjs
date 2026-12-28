@@ -673,5 +673,67 @@ check('未知会话 id 仍返回 200', bad.statusCode === 200);
   check('预算可清空（null/空串）', !!out3.ok && out3.budgetDaily === null && out3.budgetMonthly === null, res3.body);
 }
 
+// ── 16. 种子会话的继承前缀不能重复计入；旧宿主按 message.id 兜底去重 ──────────────
+{
+  const files16 = new Map();
+  const path16 = ROOT + '/.dsh-usage-billing.json';
+  files16.set(path16, JSON.stringify(fixture));
+  const fs16 = {
+    async resolve(p) { return { path: p }; },
+    async stat(t) { return files16.has(t.path) ? { size: 1 } : undefined; },
+    async readText(t) { if (!files16.has(t.path)) throw new Error('ENOENT'); return files16.get(t.path); },
+    async writeText(t, c) { files16.set(t.path, c); return { ok: true }; },
+    async listDir() { return []; },
+  };
+  let route16 = null;
+  const header16 = { type: 'request/header', time: 1797600000000, data: { header: { config: { model: 'deepseek-flash' } } } };
+  const shared16 = { type: 'assistant/message', time: 1797600001000, data: { message: { id: 'shared-message' }, usage: { inputTokens: 10, outputTokens: 2 } } };
+  const childOwn16 = { type: 'assistant/message', time: 1797600002000, data: { message: { id: 'child-own' }, usage: { inputTokens: 5, outputTokens: 1 } } };
+  const sq16 = {
+    // 最新优先，和真实 listSessions 顺序一致；若只按 message.id 去重，继承消息会归到子会话。
+    async listSessions() { return [{ header: { id: 'child' } }, { header: { id: 'parent' } }, { header: { id: 'orphan' } }]; },
+    async readSession(id) {
+      if (id === 'child') return { inheritedEventCount: 2, events: [header16, shared16, childOwn16] };
+      if (id === 'parent') return { inheritedEventCount: 0, events: [header16, shared16] };
+      // 模拟没有 inheritedEventCount 的旧宿主：另一份 message.id 相同的副本。
+      return { events: [header16, shared16] };
+    },
+    async readTitle() { return undefined; },
+  };
+  const ctx16 = {
+    fs: fs16,
+    sandboxPolicy: { workspaceRoot: ROOT, defaultMode: 'workspace-write', resolve() { return { mode: 'workspace-write', workspaceRoot: ROOT }; }, overrideOf() { return undefined; } },
+    sessionQuery: sq16,
+    webServer: { register(r) { route16 = r; return () => {}; } },
+    tools: { register() { return () => {}; } },
+    get() { return undefined; },
+    effect(fn) { const d = fn(); return typeof d === 'function' ? d : () => {}; },
+    on() { return () => {}; },
+    interval() { return () => {}; },
+    timeout() { return () => {}; },
+  };
+  await plugin.apply(ctx16);
+
+  const res16 = makeRes();
+  await route16.handler({ url: '/usage-billing?action=backfill', method: 'POST', headers: {}, on() {} }, res16);
+  const out16 = JSON.parse(res16.body);
+  check('种子会话重建只统计独立消息', out16.ok === true && out16.sessions === 3 && out16.found === 2, res16.body);
+
+  const res16b = makeRes();
+  await route16.handler(makeReq('/usage-billing'), res16b);
+  const full16 = JSON.parse(res16b.body);
+  check(
+    '去重后 total.calls=2 且 token 只计一次',
+    full16.stats.total.calls === 2 && full16.stats.total.input === 15 && full16.stats.total.output === 3,
+    JSON.stringify(full16.stats.total),
+  );
+  check(
+    '继承消息归属父会话，子会话保留自己的调用与继承的模型',
+    full16.stats.bySession.parent?.calls === 1 && full16.stats.bySession.child?.calls === 1 && full16.stats.bySession.child?.byModel?.flash?.calls === 1,
+    JSON.stringify({ p: full16.stats.bySession.parent, c: full16.stats.bySession.child }),
+  );
+  check('旧宿主缺少 inheritedEventCount 时仍按 message.id 去重', !full16.stats.bySession.orphan, JSON.stringify(full16.stats.bySession.orphan));
+}
+
 console.log(`\n结果: ${pass} 通过, ${fail} 失败`);
 process.exit(fail ? 1 : 0);
